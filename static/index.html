@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FFBS v1.1 — Fast Food Billing System</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --primary: #d94e1f;
+      --primary-dark: #b83d14;
+      --primary-soft: #fff1eb;
+      --navy: #0f172a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.07);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Auth Screen */
+    .auth-wrapper {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+    .auth-card {
+      background: var(--surface); width: 100%; max-width: 440px; border-radius: 16px;
+      padding: 32px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+    }
+    .brand-badge {
+      display: inline-flex; align-items: center; gap: 8px; background: var(--primary-soft);
+      color: var(--primary); font-weight: 700; font-size: 12px; padding: 5px 12px;
+      border-radius: 999px; margin-bottom: 12px; letter-spacing: 0.4px;
+    }
+    .auth-card h1 { font-size: 24px; margin-bottom: 6px; color: var(--navy); }
+    .auth-card p.sub { font-size: 13.5px; color: var(--muted); margin-bottom: 20px; }
+    .tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab-btn {
+      flex: 1; padding: 10px; background: none; border: none; font-weight: 600;
+      font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 9px;
+      font-size: 14px; outline: none; transition: border-color 0.15s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border: none; border-radius: 9px; font-weight: 600; font-size: 14px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; }
+    .btn-block { width: 100%; }
+    .error-msg {
+      background: var(--danger-bg); color: var(--danger); padding: 9px 12px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 14px; display: none;
+    }
+
+    /* Main App Header */
+    .topbar {
+      background: var(--navy); color: #fff; padding: 0 24px; height: 62px;
+      display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 20px; }
+    .logo { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
+    .logo span { background: var(--primary); padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-tab {
+      background: transparent; color: #cbd5e1; border: none; padding: 8px 14px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .nav-tab:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-tab.active { background: var(--primary); color: #fff; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+    .user-pill { background: rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 999px; }
+
+    /* Views */
+    .view-section { display: none; flex: 1; padding: 20px 24px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .view-section.active { display: block; }
+
+    /* POS Split Layout */
+    .pos-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start; }
+    .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; border: 1px solid var(--border); }
+    .menu-toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 16px; }
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cat-pill {
+      padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; color: #475569;
+    }
+    .cat-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .search-input {
+      padding: 8px 13px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 13.5px; min-width: 220px;
+    }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+    .menu-item-card {
+      border: 1.5px solid var(--border); border-radius: 11px; padding: 13px; display: flex;
+      flex-direction: column; justify-content: space-between; background: #fff; transition: transform 0.1s, border-color 0.15s;
+    }
+    .menu-item-card:hover:not(.oos) { border-color: var(--primary); transform: translateY(-2px); }
+    .menu-item-card.oos { opacity: 0.58; background: #f8fafc; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .sku-tag { font-size: 11px; font-weight: 700; color: var(--muted); background: #f1f5f9; padding: 2px 7px; border-radius: 5px; }
+    .veg-dot { width: 13px; height: 13px; border: 1.5px solid #15803d; display: inline-flex; align-items: center; justify-content: center; border-radius: 2px; }
+    .veg-dot::after { content: ""; width: 6px; height: 6px; background: #15803d; border-radius: 50%; }
+    .veg-dot.nonveg { border-color: #b91c1c; }
+    .veg-dot.nonveg::after { background: #b91c1c; }
+    .item-title { font-size: 14.5px; font-weight: 700; margin-bottom: 4px; color: var(--navy); }
+    .item-desc { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.35; }
+    .item-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
+    .item-price { font-size: 15px; font-weight: 800; color: var(--navy); }
+    .item-actions { display: flex; gap: 5px; }
+
+    /* Cart Panel */
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .order-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .order-meta select, .order-meta input { padding: 7px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; }
+    .cart-list { max-height: 270px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; padding: 8px; margin-bottom: 12px; background: var(--surface-alt); }
+    .cart-empty { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 13.5px; }
+    .cart-row {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+      margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .cart-row-info { flex: 1; }
+    .cart-row-title { font-size: 13.5px; font-weight: 700; }
+    .cart-row-sub { font-size: 11.5px; color: var(--muted); }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: #f8fafc; font-weight: 700; cursor: pointer; }
+    .discount-row { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .discount-row select, .discount-row input { padding: 7px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; }
+    .totals-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 13.5px; }
+    .tot-line { display: flex; justify-content: space-between; margin-bottom: 5px; color: #334155; }
+    .tot-line.grand { font-size: 17px; font-weight: 800; color: var(--navy); border-top: 1.5px dashed #cbd5e1; padding-top: 8px; margin-top: 6px; margin-bottom: 0; }
+    .pay-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+    .pay-mode-btn {
+      padding: 8px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .pay-mode-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .tender-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .tender-row input { padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 700; width: 100%; }
+    .change-badge { background: var(--success-bg); color: var(--success); padding: 8px 10px; border-radius: 8px; font-weight: 700; font-size: 13.5px; text-align: center; }
+    .quick-cash-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .quick-cash-btn {
+      flex: 1; min-width: 58px; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 7px;
+      background: var(--surface-alt); color: var(--navy); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .quick-cash-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .inline-edit-input, .inline-edit-select {
+      padding: 5px 8px; border: 1.5px solid var(--primary); border-radius: 6px; font-size: 13px; background: #fff;
+    }
+    .inline-edit-input { width: 92px; font-weight: 600; }
+
+    /* Tables & Dashboard */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+    .kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--navy); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-oos { background: var(--danger-bg); color: var(--danger); }
+
+    /* KOT Grid */
+    .kot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .kot-ticket { background: #fffbeb; border: 2px dashed #d97706; border-radius: 12px; padding: 16px; }
+    .kot-head { display: flex; justify-content: space-between; font-weight: 800; border-bottom: 1px dashed #d97706; padding-bottom: 8px; margin-bottom: 10px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none;
+      align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 24px 50px rgba(0,0,0,0.3); }
+    .dual-slip { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+    .slip-paper {
+      border: 1.5px dashed #334155; border-radius: 8px; padding: 16px;
+      font-family: 'Courier New', Courier, monospace; font-size: 12.5px; background: #fff;
+    }
+    .slip-paper h3 { text-align: center; font-size: 14px; margin-bottom: 4px; }
+    .slip-line { border-top: 1px dashed #64748b; margin: 8px 0; }
+    .slip-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+
+    @media (max-width: 960px) {
+      .pos-grid { grid-template-columns: 1fr; }
+      .dual-slip { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #receiptModal, #receiptModal * { visibility: visible; }
+      #receiptModal { position: absolute; left: 0; top: 0; background: #fff; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand-badge">FFBS v1.1 • FULL POS & KITCHEN SUITE</div>
+      <h1>Fast Food Billing System</h1>
+      <p class="sub">Sign in with your counter or manager credentials to launch billing.</p>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" onclick="switchAuthTab('login')">Staff Login</button>
+        <button id="tabRegister" class="tab-btn" onclick="switchAuthTab('register')">Register Staff</button>
+      </div>
+
+      <div id="authError" class="error-msg"></div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUsername" required placeholder="Enter username" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In to POS Counter</button>
+      </form>
+
+      <form id="registerForm" style="display:none" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="regFullName" required placeholder="e.g., Riya Sharma" />
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUsername" required placeholder="e.g., riya" />
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="regRole">
+            <option value="Cashier">Counter Cashier</option>
+            <option value="Manager">Outlet Manager</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password (min 4 chars)</label>
+          <input type="password" id="regPassword" required placeholder="Create password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account & Enter POS</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div id="mainApp" style="display:none; flex:1; flex-direction:column;">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="logo">FFBS <span>v1.1 POS</span></div>
+        <nav class="nav-tabs">
+          <button id="navPos" class="nav-tab active" onclick="switchView('pos', this)">POS Billing</button>
+          <button id="navKot" class="nav-tab" onclick="switchView('kot', this)">Kitchen KOT Queue</button>
+          <button id="navMenuAdmin" class="nav-tab" onclick="switchView('menuAdmin', this)">Menu & Stock Admin</button>
+          <button id="navReports" class="nav-tab" onclick="switchView('reports', this)">Orders & EOD Report</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <div class="user-pill" id="userBadge">Staff</div>
+        <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- 1. POS BILLING VIEW -->
+    <section id="view-pos" class="view-section active">
+      <div class="pos-grid">
+        <div class="card">
+          <div class="menu-toolbar">
+            <div class="cat-pills" id="categoryPills"></div>
+            <input type="text" id="menuSearch" class="search-input" placeholder="Search item or SKU..." oninput="renderMenuGrid()" />
+          </div>
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="cart-header">
+            <h3>Current Order Cart</h3>
+            <button class="btn btn-danger btn-sm" onclick="clearCart()">Clear Cart</button>
+          </div>
+
+          <div class="order-meta">
+            <select id="orderType">
+              <option value="Dine-In">Dine-In</option>
+              <option value="Takeaway">Takeaway</option>
+            </select>
+            <input type="text" id="tableOrToken" value="Token #1" placeholder="Table / Token #" />
+          </div>
+
+          <div class="cart-list" id="cartList"></div>
+
+          <div class="discount-row">
+            <select id="discountType" onchange="recalcBilling()">
+              <option value="none">No Discount</option>
+              <option value="percent">Discount (%)</option>
+              <option value="flat">Flat Discount (₹)</option>
+            </select>
+            <input type="number" id="discountValue" value="0" min="0" step="1" placeholder="Value" oninput="recalcBilling()" />
+          </div>
+
+          <div class="totals-box">
+            <div class="tot-line"><span>Gross Subtotal</span><strong id="totSubtotal">₹0.00</strong></div>
+            <div class="tot-line"><span>Discount</span><span id="totDiscount">- ₹0.00</span></div>
+            <div class="tot-line"><span>CGST (2.5%)</span><span id="totCgst">₹0.00</span></div>
+            <div class="tot-line"><span>SGST (2.5%)</span><span id="totSgst">₹0.00</span></div>
+            <div class="tot-line grand"><span>Net Payable</span><span id="totNet">₹0.00</span></div>
+          </div>
+
+          <div class="pay-modes">
+            <button type="button" class="pay-mode-btn active" onclick="setPayMode('Cash', this)">Cash</button>
+            <button type="button" class="pay-mode-btn" onclick="setPayMode('UPI', this)">UPI QR</button>
+            <button type="button" class="pay-mode-btn" onclick="setPayMode('Card', this)">Card</button>
+          </div>
+
+          <div id="cashBox">
+            <div class="tender-row">
+              <input type="number" id="amountTendered" min="0" step="0.01" placeholder="Cash Received ₹" oninput="recalcBilling()" />
+              <div class="change-badge">Change: <span id="changeDue">₹0.00</span></div>
+            </div>
+            <div class="quick-cash-row">
+              <button type="button" class="quick-cash-btn" onclick="setExactCash()">Exact</button>
+              <button type="button" class="quick-cash-btn" onclick="setCashTender(100)">₹100</button>
+              <button type="button" class="quick-cash-btn" onclick="setCashTender(200)">₹200</button>
+              <button type="button" class="quick-cash-btn" onclick="setCashTender(500)">₹500</button>
+              <button type="button" class="quick-cash-btn" onclick="setCashTender(2000)">₹2000</button>
+            </div>
+          </div>
+          <div id="digitalRefBox" class="form-group" style="display:none; margin-bottom:12px;">
+            <input type="text" id="paymentRef" placeholder="UPI Ref / Card Approval Code (optional)" />
+          </div>
+
+          <button class="btn btn-primary btn-block" onclick="submitOrder()">Complete Payment & Print Invoice + KOT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KITCHEN KOT QUEUE -->
+    <section id="view-kot" class="view-section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+          <h2>Kitchen Order Tickets (Live KOT Queue)</h2>
+          <div style="display:flex; gap:8px;">
+            <button id="clearAllKotsBtn" class="btn btn-danger btn-sm" onclick="clearAllKots()">Clear All KOTs</button>
+            <button class="btn btn-secondary btn-sm" onclick="loadOrdersAndReports()">Refresh Queue</button>
+          </div>
+        </div>
+        <div class="kot-grid" id="kotGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. MENU & STOCK ADMIN -->
+    <section id="view-menuAdmin" class="view-section">
+      <div class="pos-grid" style="grid-template-columns: 1fr 1.8fr;">
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Add New Menu Item</h3>
+          <form onsubmit="handleAddMenuItem(event)">
+            <div class="form-group"><label>SKU Code</label><input type="text" id="newSku" required placeholder="e.g., BRG-05" /></div>
+            <div class="form-group"><label>Item Name</label><input type="text" id="newName" required placeholder="e.g., Crispy Tandoori Burger" /></div>
+            <div class="form-group">
+              <label>Category</label>
+              <select id="newCat">
+                <option value="Burgers">Burgers</option>
+                <option value="Sides">Sides</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Combos">Combos</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Base Price (₹)</label><input type="number" id="newPrice" required min="1" step="0.5" placeholder="150" /></div>
+            <div class="form-group"><label>Description</label><input type="text" id="newDesc" placeholder="Short description" /></div>
+            <div class="form-group">
+              <label>Dietary Type</label>
+              <select id="newVeg">
+                <option value="true">Vegetarian</option>
+                <option value="false">Non-Vegetarian</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Add Item to Menu</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Menu Catalog & Live Stock Control</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Item Name</th>
+                  <th>Category</th>
+                  <th>Price (₹)</th>
+                  <th>Stock Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminMenuBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ORDERS & EOD SALES REPORT -->
+    <section id="view-reports" class="view-section">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+          <h3>Completed Orders & Tax Invoices</h3>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="orderSearch" class="search-input" placeholder="Search INV#, KOT#, Cashier, Mode..." oninput="loadOrdersAndReports()" />
+            <button id="clearOrdersBtn" class="btn btn-danger btn-sm" onclick="clearAllOrders()">Clear Orders</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice #</th>
+                <th>KOT #</th>
+                <th>Date & Time</th>
+                <th>Type / Token</th>
+                <th>Cashier</th>
+                <th>Mode</th>
+                <th>Net Total</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ADD-ON & KITCHEN NOTE MODAL -->
+  <div id="customModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:430px;">
+      <h3 id="customItemTitle" style="margin-bottom:6px;">Customize Item</h3>
+      <p id="customItemBase" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
+      <div class="form-group">
+        <label>Select Add-on / Modifier</label>
+        <select id="addonSelect">
+          <option value="|0">No Add-on (+₹0)</option>
+          <option value="Extra Cheese Slice|25">Extra Cheese Slice (+₹25)</option>
+          <option value="Peri-Peri Spice Dust|15">Peri-Peri Spice Dust (+₹15)</option>
+          <option value="Chipotle Dip Cup|20">Chipotle Dip Cup (+₹20)</option>
+          <option value="Upgrade Large Fries/Drink|45">Upgrade Large Fries/Drink (+₹45)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Kitchen Prep Note</label>
+        <input type="text" id="kitchenNoteInput" placeholder="e.g., No onion, extra spicy, less ice" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-secondary" onclick="closeCustomModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmCustomAdd()">Add to Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DUAL INVOICE + KOT MODAL -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="no-print" style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Order Confirmed — Tax Invoice & Kitchen Ticket</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="window.print()">Print Slips</button>
+          <button class="btn btn-secondary btn-sm" onclick="closeReceiptModal()">Close</button>
+        </div>
+      </div>
+      <div class="dual-slip" id="dualSlipContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    let authToken = localStorage.getItem("ffbs_token") || "";
+    let currentUser = null;
+    let menuItems = [];
+    let recentOrders = [];
+    let selectedCategory = "All";
+    let cart = [];
+    let paymentMode = "Cash";
+    let customTargetItem = null;
+    let currentNetTotal = 0;
+    let editingMenuId = null;
+
+    function isManager() {
+      return Boolean(currentUser && currentUser.role === "Manager");
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function applyRolePermissions() {
+      const mgr = isManager();
+      const navAdmin = document.getElementById("navMenuAdmin");
+      const clearKotBtn = document.getElementById("clearAllKotsBtn");
+      const clearOrdersBtn = document.getElementById("clearOrdersBtn");
+      if (navAdmin) navAdmin.style.display = mgr ? "" : "none";
+      if (clearKotBtn) clearKotBtn.style.display = mgr ? "" : "none";
+      if (clearOrdersBtn) clearOrdersBtn.style.display = mgr ? "" : "none";
+    }
+
+    function apiHeaders() {
+      return {
+        "Content-Type": "application/json",
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      };
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+      document.getElementById("tabRegister").classList.toggle("active", tab === "register");
+      document.getElementById("loginForm").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("registerForm").style.display = tab === "register" ? "block" : "none";
+      document.getElementById("authError").style.display = "none";
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("loginUsername").value,
+          password: document.getElementById("loginPassword").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAuthError(data.detail || "Login failed");
+      authToken = data.token;
+      localStorage.setItem("ffbs_token", authToken);
+      currentUser = data.user;
+      enterApp();
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("regFullName").value,
+          username: document.getElementById("regUsername").value,
+          role: document.getElementById("regRole").value,
+          password: document.getElementById("regPassword").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAuthError(data.detail || "Registration failed");
+      authToken = data.token;
+      localStorage.setItem("ffbs_token", authToken);
+      currentUser = data.user;
+      enterApp();
+    }
+
+    async function handleLogout() {
+      await fetch("/api/auth/logout", { method: "POST", headers: apiHeaders() });
+      authToken = "";
+      localStorage.removeItem("ffbs_token");
+      currentUser = null;
+      editingMenuId = null;
+      document.getElementById("loginForm").reset();
+      document.getElementById("mainApp").style.display = "none";
+      document.getElementById("authScreen").style.display = "flex";
+    }
+
+    async function checkSession() {
+      if (!authToken) return;
+      const res = await fetch("/api/auth/me", { headers: apiHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        currentUser = data.user;
+        enterApp();
+      } else {
+        authToken = "";
+        localStorage.removeItem("ffbs_token");
+      }
+    }
+
+    async function enterApp() {
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("mainApp").style.display = "flex";
+      document.getElementById("userBadge").textContent = `${currentUser.full_name} (${currentUser.role})`;
+      editingMenuId = null;
+      applyRolePermissions();
+      switchView("pos", document.getElementById("navPos"));
+      await loadMenu();
+      await loadOrdersAndReports();
+      renderCart();
+    }
+
+    function switchView(name, btn) {
+      if (name === "menuAdmin" && !isManager()) {
+        return alert("Only Manager accounts can access Menu & Stock Admin.");
+      }
+      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+      document.getElementById(`view-${name}`).classList.add("active");
+      if (name === "kot" || name === "reports") loadOrdersAndReports();
+      if (name === "menuAdmin") renderAdminMenu();
+    }
+
+    async function loadMenu() {
+      const res = await fetch("/api/menu");
+      menuItems = await res.json();
+      const cats = ["All", ...new Set(menuItems.map((m) => m.category))];
+      document.getElementById("categoryPills").innerHTML = cats
+        .map(
+          (c) =>
+            `<button class="cat-pill ${c === selectedCategory ? "active" : ""}" onclick="selectCategory('${c}')">${c}</button>`
+        )
+        .join("");
+      renderMenuGrid();
+      renderAdminMenu();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      loadMenu();
+    }
+
+    function renderMenuGrid() {
+      const q = document.getElementById("menuSearch").value.trim().toLowerCase();
+      const filtered = menuItems.filter((m) => {
+        const catOk = selectedCategory === "All" || m.category === selectedCategory;
+        const qOk = !q || m.name.toLowerCase().includes(q) || m.sku.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+
+      document.getElementById("menuGrid").innerHTML = filtered
+        .map(
+          (m) => `
+        <div class="menu-item-card ${m.in_stock ? "" : "oos"}">
+          <div>
+            <div class="item-top">
+              <span class="sku-tag">${m.sku} • ${m.category}</span>
+              <span class="veg-dot ${m.is_veg ? "" : "nonveg"}" title="${m.is_veg ? "Veg" : "Non-Veg"}"></span>
+            </div>
+            <div class="item-title">${m.name}</div>
+            <div class="item-desc">${m.description || ""}</div>
+          </div>
+          <div class="item-bottom">
+            <span class="item-price">₹${m.price.toFixed(2)}</span>
+            ${
+              m.in_stock
+                ? `<div class="item-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="openCustomModal(${m.id})">+ Note</button>
+                    <button class="btn btn-primary btn-sm" onclick="addToCart(${m.id}, '', 0, '')">+ Add</button>
+                   </div>`
+                : `<span class="badge badge-oos">Out of Stock</span>`
+            }
+          </div>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    function openCustomModal(itemId) {
+      const m = menuItems.find((x) => x.id === itemId);
+      if (!m) return;
+      customTargetItem = m;
+      document.getElementById("customItemTitle").textContent = `Customize: ${m.name}`;
+      document.getElementById("customItemBase").textContent = `Base Price: ₹${m.price.toFixed(2)}`;
+      document.getElementById("addonSelect").selectedIndex = 0;
+      document.getElementById("kitchenNoteInput").value = "";
+      document.getElementById("customModal").classList.add("open");
+    }
+
+    function closeCustomModal() {
+      document.getElementById("customModal").classList.remove("open");
+      customTargetItem = null;
+    }
+
+    function confirmCustomAdd() {
+      if (!customTargetItem) return;
+      const [addonName, addonPriceStr] = document.getElementById("addonSelect").value.split("|");
+      const note = document.getElementById("kitchenNoteInput").value.trim();
+      addToCart(customTargetItem.id, addonName, parseFloat(addonPriceStr || "0"), note);
+      closeCustomModal();
+    }
+
+    function addToCart(itemId, addonName, addonPrice, kitchenNote) {
+      const m = menuItems.find((x) => x.id === itemId);
+      if (!m || !m.in_stock) return;
+      const key = `${itemId}|${addonName}|${kitchenNote}`;
+      const existing = cart.find((c) => c.key === key);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({
+          key,
+          menu_item_id: m.id,
+          sku: m.sku,
+          item_name: m.name,
+          unit_price: m.price,
+          addon_name: addonName,
+          addon_price: addonPrice,
+          kitchen_note: kitchenNote,
+          quantity: 1,
+        });
+      }
+      renderCart();
+    }
+
+    function changeQty(idx, delta) {
+      cart[idx].quantity += delta;
+      if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById("discountType").value = "none";
+      document.getElementById("discountValue").value = "0";
+      document.getElementById("amountTendered").value = "";
+      renderCart();
+    }
+
+    function setPayMode(mode, btn) {
+      paymentMode = mode;
+      document.querySelectorAll(".pay-mode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("cashBox").style.display = mode === "Cash" ? "block" : "none";
+      document.getElementById("digitalRefBox").style.display = mode === "Cash" ? "none" : "block";
+      recalcBilling();
+    }
+
+    function setCashTender(amount) {
+      document.getElementById("amountTendered").value = Number(amount).toFixed(2).replace(/\.00$/, "");
+      recalcBilling();
+    }
+
+    function setExactCash() {
+      document.getElementById("amountTendered").value = currentNetTotal.toFixed(2);
+      recalcBilling();
+    }
+
+    function renderCart() {
+      const list = document.getElementById("cartList");
+      if (cart.length === 0) {
+        list.innerHTML = `<div class="cart-empty">Cart is empty. Click <strong>+ Add</strong> on any menu item.</div>`;
+      } else {
+        list.innerHTML = cart
+          .map((c, i) => {
+            const lineTotal = ((c.unit_price + c.addon_price) * c.quantity).toFixed(2);
+            const extras = [
+              c.addon_name ? `+ ${c.addon_name} (₹${c.addon_price})` : "",
+              c.kitchen_note ? `Note: "${c.kitchen_note}"` : "",
+            ]
+              .filter(Boolean)
+              .join(" • ");
+            return `
+            <div class="cart-row">
+              <div class="cart-row-info">
+                <div class="cart-row-title">${c.item_name}</div>
+                <div class="cart-row-sub">₹${(c.unit_price + c.addon_price).toFixed(2)} × ${c.quantity} = <strong>₹${lineTotal}</strong></div>
+                ${extras ? `<div class="cart-row-sub" style="color:#b45309;">${extras}</div>` : ""}
+              </div>
+              <div class="qty-ctrl">
+                <button class="qty-btn" onclick="changeQty(${i}, -1)">-</button>
+                <strong>${c.quantity}</strong>
+                <button class="qty-btn" onclick="changeQty(${i}, 1)">+</button>
+              </div>
+            </div>`;
+          })
+          .join("");
+      }
+      recalcBilling();
+    }
+
+    function round2(n) {
+      const scaled = n * 100;
+      const floor = Math.floor(scaled);
+      if (Math.abs(scaled - floor - 0.5) < 1e-9) {
+        return (floor % 2 === 0 ? floor : floor + 1) / 100;
+      }
+      return Math.round(scaled) / 100;
+    }
+
+    function recalcBilling() {
+      const subtotal = round2(cart.reduce((acc, c) => acc + round2((c.unit_price + c.addon_price) * c.quantity), 0));
+      const dtype = document.getElementById("discountType").value;
+      const dval = Math.max(0, parseFloat(document.getElementById("discountValue").value || "0"));
+      let discAmt = 0;
+      if (dtype === "percent") {
+        discAmt = round2(subtotal * (Math.min(dval, 100) / 100));
+      } else if (dtype === "flat") {
+        discAmt = round2(Math.min(dval, subtotal));
+      }
+      const taxable = round2(Math.max(0, subtotal - discAmt));
+      const cgst = round2(taxable * 0.025);
+      const sgst = round2(taxable * 0.025);
+      const net = round2(taxable + cgst + sgst);
+      currentNetTotal = net;
+
+      document.getElementById("totSubtotal").textContent = `₹${subtotal.toFixed(2)}`;
+      document.getElementById("totDiscount").textContent = `- ₹${discAmt.toFixed(2)}`;
+      document.getElementById("totCgst").textContent = `₹${cgst.toFixed(2)}`;
+      document.getElementById("totSgst").textContent = `₹${sgst.toFixed(2)}`;
+      document.getElementById("totNet").textContent = `₹${net.toFixed(2)}`;
+
+      const tendered = parseFloat(document.getElementById("amountTendered").value || "0");
+      const change = paymentMode === "Cash" ? round2(Math.max(0, tendered - net)) : 0;
+      document.getElementById("changeDue").textContent = `₹${change.toFixed(2)}`;
+    }
+
+    async function submitOrder() {
+      if (cart.length === 0) return alert("Please add at least one item to the cart.");
+      const payload = {
+        order_type: document.getElementById("orderType").value,
+        table_or_token: document.getElementById("tableOrToken").value || "Token #1",
+        items: cart.map((c) => ({
+          menu_item_id: c.menu_item_id,
+          quantity: c.quantity,
+          addon_name: c.addon_name,
+          addon_price: c.addon_price,
+          kitchen_note: c.kitchen_note,
+        })),
+        discount_type: document.getElementById("discountType").value,
+        discount_value: parseFloat(document.getElementById("discountValue").value || "0"),
+        payment_mode: paymentMode,
+        payment_ref: document.getElementById("paymentRef").value || "",
+        amount_tendered: parseFloat(document.getElementById("amountTendered").value || "0"),
+      };
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Could not complete order.");
+
+      openReceiptModal(data);
+      clearCart();
+      await loadOrdersAndReports();
+    }
+
+    function openReceiptModal(order) {
+      const itemsHtml = order.items
+        .map(
+          (it) => `
+          <div class="slip-row">
+            <span>${it.quantity}x ${escapeHtml(it.item_name)}${it.addon_name ? ` (+${escapeHtml(it.addon_name)})` : ""}</span>
+            <span>₹${it.line_total.toFixed(2)}</span>
+          </div>`
+        )
+        .join("");
+
+      const kotItemsHtml = order.items
+        .map(
+          (it) => `
+          <div style="margin-bottom:6px;">
+            <div><strong>${it.quantity} x ${escapeHtml(it.item_name)}</strong> [${escapeHtml(it.sku)}]</div>
+            ${it.addon_name ? `<div>   + Add-on: ${escapeHtml(it.addon_name)}</div>` : ""}
+            ${it.kitchen_note ? `<div>   * NOTE: ${escapeHtml(it.kitchen_note)}</div>` : ""}
+          </div>`
+        )
+        .join("");
+
+      document.getElementById("dualSlipContainer").innerHTML = `
+        <div class="slip-paper">
+          <h3>FFBS QUICK-SERVICE POS</h3>
+          <div style="text-align:center; font-size:11px;">GST TAX INVOICE • GSTIN: 19AABFF1234Z1Z5</div>
+          <div class="slip-line"></div>
+          <div class="slip-row"><span>Invoice:</span><strong>${escapeHtml(order.order_number)}</strong></div>
+          <div class="slip-row"><span>Date:</span><span>${escapeHtml(order.created_at)}</span></div>
+          <div class="slip-row"><span>Service:</span><span>${escapeHtml(order.order_type)} (${escapeHtml(order.table_or_token)})</span></div>
+          <div class="slip-row"><span>Cashier:</span><span>${escapeHtml(order.cashier_name)}</span></div>
+          <div class="slip-line"></div>
+          ${itemsHtml}
+          <div class="slip-line"></div>
+          <div class="slip-row"><span>Gross Subtotal:</span><span>₹${order.gross_subtotal.toFixed(2)}</span></div>
+          <div class="slip-row"><span>Discount:</span><span>- ₹${order.discount_amount.toFixed(2)}</span></div>
+          <div class="slip-row"><span>CGST @ 2.5%:</span><span>₹${order.cgst_amount.toFixed(2)}</span></div>
+          <div class="slip-row"><span>SGST @ 2.5%:</span><span>₹${order.sgst_amount.toFixed(2)}</span></div>
+          <div class="slip-line"></div>
+          <div class="slip-row" style="font-size:14px;"><strong>NET TOTAL:</strong><strong>₹${order.net_total.toFixed(2)}</strong></div>
+          <div class="slip-row"><span>Mode (${escapeHtml(order.payment_mode)}):</span><span>₹${order.amount_tendered.toFixed(2)}</span></div>
+          <div class="slip-row"><span>Change Due:</span><span>₹${order.change_returned.toFixed(2)}</span></div>
+          <div class="slip-line"></div>
+          <div style="text-align:center; font-size:11px;">Thank you! Visit Again.</div>
+        </div>
+
+        <div class="slip-paper">
+          <h3>KITCHEN ORDER TICKET</h3>
+          <div style="text-align:center; font-size:13px; font-weight:bold;">${escapeHtml(order.kot_number)}</div>
+          <div class="slip-line"></div>
+          <div class="slip-row"><span>Order Ref:</span><span>${escapeHtml(order.order_number)}</span></div>
+          <div class="slip-row"><span>Service:</span><strong>${escapeHtml(order.order_type)} • ${escapeHtml(order.table_or_token)}</strong></div>
+          <div class="slip-row"><span>Time:</span><span>${escapeHtml(order.created_at)}</span></div>
+          <div class="slip-line"></div>
+          ${kotItemsHtml}
+          <div class="slip-line"></div>
+          <div style="text-align:center; font-size:11px;">--- END OF KITCHEN TICKET ---</div>
+        </div>
+      `;
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receiptModal").classList.remove("open");
+    }
+
+    // Menu Admin Functions
+    function renderAdminMenu() {
+      const body = document.getElementById("adminMenuBody");
+      if (!body) return;
+      const mgr = isManager();
+      const baseCats = ["Burgers", "Sides", "Beverages", "Combos"];
+      body.innerHTML = menuItems
+        .map((m) => {
+          const isEditing = mgr && editingMenuId === m.id;
+          const catOptions = Array.from(new Set([...baseCats, m.category]));
+          return `
+        <tr>
+          <td><strong>${escapeHtml(m.sku)}</strong></td>
+          <td>${escapeHtml(m.name)}</td>
+          <td>
+            ${
+              isEditing
+                ? `<select id="editCat-${m.id}" class="inline-edit-select">
+                    ${catOptions
+                      .map((c) => `<option value="${escapeHtml(c)}" ${c === m.category ? "selected" : ""}>${escapeHtml(c)}</option>`)
+                      .join("")}
+                   </select>`
+                : escapeHtml(m.category)
+            }
+          </td>
+          <td>
+            ${
+              isEditing
+                ? `<input type="number" id="editPrice-${m.id}" class="inline-edit-input" value="${m.price}" min="0.5" step="0.5" />`
+                : `₹${m.price.toFixed(2)}`
+            }
+          </td>
+          <td><span class="badge ${m.in_stock ? "badge-ok" : "badge-oos"}">${m.in_stock ? "In Stock" : "Out of Stock"}</span></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${
+              !mgr
+                ? `<span style="color:var(--muted); font-size:12px;">Manager Only</span>`
+                : isEditing
+                  ? `<button class="btn btn-success btn-sm" onclick="saveEditMenuItem(${m.id})">Save</button>
+                     <button class="btn btn-secondary btn-sm" onclick="cancelEditMenuItem()">Cancel</button>`
+                  : `<button class="btn btn-secondary btn-sm" onclick="startEditMenuItem(${m.id})">Edit</button>
+                     <button class="btn btn-secondary btn-sm" onclick="toggleStock(${m.id}, ${!m.in_stock})">${m.in_stock ? "Mark OOS" : "Restock"}</button>
+                     <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${m.id})">Delete</button>`
+            }
+          </td>
+        </tr>`;
+        })
+        .join("");
+    }
+
+    function startEditMenuItem(id) {
+      if (!isManager()) return alert("Manager access required.");
+      editingMenuId = id;
+      renderAdminMenu();
+    }
+
+    function cancelEditMenuItem() {
+      editingMenuId = null;
+      renderAdminMenu();
+    }
+
+    async function saveEditMenuItem(id) {
+      if (!isManager()) return alert("Manager access required.");
+      const catEl = document.getElementById(`editCat-${id}`);
+      const priceEl = document.getElementById(`editPrice-${id}`);
+      const category = catEl ? catEl.value.trim() : "";
+      const price = parseFloat(priceEl ? priceEl.value : "0");
+      if (!category || !(price > 0)) {
+        return alert("Please enter a valid category and positive price.");
+      }
+      const res = await fetch(`/api/menu/${id}`, {
+        method: "PATCH",
+        headers: apiHeaders(),
+        body: JSON.stringify({ category, price }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed to update menu item.");
+      editingMenuId = null;
+      await loadMenu();
+    }
+
+    async function handleAddMenuItem(e) {
+      e.preventDefault();
+      if (!isManager()) return alert("Manager access required.");
+      const res = await fetch("/api/menu", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify({
+          sku: document.getElementById("newSku").value,
+          name: document.getElementById("newName").value,
+          category: document.getElementById("newCat").value,
+          price: parseFloat(document.getElementById("newPrice").value),
+          description: document.getElementById("newDesc").value,
+          is_veg: document.getElementById("newVeg").value === "true",
+          in_stock: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed to add item.");
+      e.target.reset();
+      await loadMenu();
+    }
+
+    async function toggleStock(id, nextState) {
+      if (!isManager()) return alert("Manager access required.");
+      const res = await fetch(`/api/menu/${id}`, {
+        method: "PATCH",
+        headers: apiHeaders(),
+        body: JSON.stringify({ in_stock: nextState }),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.detail || "Failed to update stock status.");
+      }
+      await loadMenu();
+    }
+
+    async function deleteMenuItem(id) {
+      if (!isManager()) return alert("Manager access required.");
+      if (!confirm("Delete this menu item?")) return;
+      const res = await fetch(`/api/menu/${id}`, { method: "DELETE", headers: apiHeaders() });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.detail || "Failed to delete menu item.");
+      }
+      if (editingMenuId === id) editingMenuId = null;
+      await loadMenu();
+    }
+
+    function openReceiptById(orderId) {
+      const order = recentOrders.find((o) => o.id === orderId);
+      if (order) openReceiptModal(order);
+    }
+
+    // KOT Queue + Orders & EOD Reports
+    async function loadOrdersAndReports() {
+      const q = document.getElementById("orderSearch") ? document.getElementById("orderSearch").value : "";
+      const [ordersRes, repRes] = await Promise.all([
+        fetch(`/api/orders?q=${encodeURIComponent(q)}`),
+        fetch("/api/reports/daily"),
+      ]);
+      const orders = await ordersRes.json();
+      recentOrders = orders;
+      const rep = await repRes.json();
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-val">${rep.total_orders}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Gross Sales</div><div class="kpi-val">₹${rep.gross_sales.toFixed(2)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Discounts Given</div><div class="kpi-val">₹${rep.total_discounts.toFixed(2)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total GST (CGST+SGST)</div><div class="kpi-val">₹${rep.total_gst.toFixed(2)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Revenue</div><div class="kpi-val" style="color:var(--success);">₹${rep.net_revenue.toFixed(2)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Cash / UPI / Card</div><div class="kpi-val" style="font-size:15px;">₹${rep.payment_breakdown.Cash} / ₹${rep.payment_breakdown.UPI} / ₹${rep.payment_breakdown.Card}</div></div>
+      `;
+
+      document.getElementById("ordersTableBody").innerHTML =
+        orders.length === 0
+          ? `<tr><td colspan="8" style="text-align:center; color:var(--muted);">No orders recorded yet.</td></tr>`
+          : orders
+              .map(
+                (o) => `
+            <tr>
+              <td><strong>${escapeHtml(o.order_number)}</strong></td>
+              <td>${escapeHtml(o.kot_number)}</td>
+              <td>${escapeHtml(o.created_at)}</td>
+              <td>${escapeHtml(o.order_type)} (${escapeHtml(o.table_or_token)})</td>
+              <td>${escapeHtml(o.cashier_name)}</td>
+              <td>${escapeHtml(o.payment_mode)}</td>
+              <td><strong>₹${o.net_total.toFixed(2)}</strong></td>
+              <td><button class="btn btn-secondary btn-sm" onclick="openReceiptById(${o.id})">View Invoice & KOT</button></td>
+            </tr>`
+              )
+              .join("");
+
+      const activeKots = orders.filter((o) => o.status !== "Completed");
+      document.getElementById("kotGrid").innerHTML =
+        activeKots.length === 0
+          ? `<p style="color:var(--muted);">No active KOT tickets in queue. All orders are cleared or ready!</p>`
+          : activeKots
+              .map(
+                (o) => `
+            <div class="kot-ticket" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div class="kot-head">
+                  <span>${escapeHtml(o.kot_number)} • ${escapeHtml(o.order_type)}</span>
+                  <span>${escapeHtml(o.table_or_token)}</span>
+                </div>
+                <div style="font-size:12px; color:#78350f; margin-bottom:8px;">Invoice: ${escapeHtml(o.order_number)} • ${escapeHtml(o.created_at)}</div>
+                ${o.items
+                  .map(
+                    (it) => `
+                  <div style="margin-bottom:5px; font-size:13.5px;">
+                    <strong>${it.quantity}× ${escapeHtml(it.item_name)}</strong>
+                    ${it.addon_name ? `<div style="font-size:12px; color:#92400e;">+ ${escapeHtml(it.addon_name)}</div>` : ""}
+                    ${it.kitchen_note ? `<div style="font-size:12px; font-weight:700; color:#b91c1c;">Note: ${escapeHtml(it.kitchen_note)}</div>` : ""}
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+              <button class="btn btn-success btn-sm btn-block" style="margin-top:12px;" onclick="markKotDone(${o.id})">Mark Ready & Clear</button>
+            </div>`
+              )
+              .join("");
+    }
+
+    async function markKotDone(orderId) {
+      const res = await fetch(`/api/orders/${orderId}/complete`, {
+        method: "PATCH",
+        headers: apiHeaders(),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.detail || "Could not clear KOT.");
+      }
+      await loadOrdersAndReports();
+    }
+
+    async function clearAllKots() {
+      if (!isManager()) return alert("Manager access required.");
+      if (!confirm("Mark all active KOT tickets as ready and clear the queue?")) return;
+      const res = await fetch("/api/orders/clear-kot", {
+        method: "POST",
+        headers: apiHeaders(),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.detail || "Could not clear KOT queue.");
+      }
+      await loadOrdersAndReports();
+    }
+
+    async function clearAllOrders() {
+      if (!isManager()) return alert("Manager access required.");
+      if (!confirm("Clear all recorded orders and reset EOD report totals? This cannot be undone.")) return;
+      const res = await fetch("/api/orders", {
+        method: "DELETE",
+        headers: apiHeaders(),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        return alert(d.detail || "Could not clear orders.");
+      }
+      await loadOrdersAndReports();
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
