@@ -1,4 +1,4 @@
-# Fast Food Billing System (FFBS) — Full v1.1 Application
+# Fast Food Billing System (FFBS)
 
 Complete, runnable POS & Kitchen Billing System built with **Python + FastAPI + SQLAlchemy/SQLite + Responsive HTML/CSS/JS** (plus a zero-dependency standard-library `server.py` mirror so it runs out of the box anywhere).
 
